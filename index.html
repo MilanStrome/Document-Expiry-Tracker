@@ -132,8 +132,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--accent);outline-
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;
   padding:24px 12px;overflow-y:auto;z-index:50}
 .modal-bg.open{display:flex}
-.modal{background:var(--card);border-radius:18px;padding:20px;max-width:560px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
-.modal h2{font-size:18px;margin-bottom:14px}
+.modal{background:var(--card);border-radius:18px;padding:20px;max-width:560px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);position:relative}
+.mx{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;padding:0;
+  display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;
+  background:var(--bg);border:1.5px solid var(--line);color:var(--muted)}
+.mx:hover{color:var(--red);border-color:var(--red)}
+.modal h2{font-size:18px;margin-bottom:14px;padding-right:40px}
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .frow.full{grid-template-columns:1fr}
 .f label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
@@ -246,7 +250,7 @@ footer b{color:var(--accent)}
   <header>
     <div class="logo">
       <div class="logo-badge"><img src="icon-192.png" alt="" style="width:100%;height:100%;border-radius:inherit" onerror="this.outerHTML='🛡️'"></div>
-      <h1><span style="display:inline-flex;align-items:center;gap:8px">DocSentry<span id="syncBadge" title="Cloud sync" style="display:none;width:11px;height:11px;border-radius:50%;flex-shrink:0;transition:background .2s"></span></span><small>Document Expiry Tracker · v2.6</small></h1>
+      <h1><span style="display:inline-flex;align-items:center;gap:8px">DocSentry<span id="syncBadge" title="Cloud sync" style="display:none;width:11px;height:11px;border-radius:50%;flex-shrink:0;transition:background .2s"></span></span><small>Document Expiry Tracker · v2.7</small></h1>
     </div>
     <div class="spacer"></div>
     <div class="hbtns">
@@ -803,6 +807,13 @@ function open(id){$(id).classList.add('open');}
 function close(id){$(id).classList.remove('open');}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal-bg').classList.remove('open'));
 document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+/* X close button in the top-right corner of every popup */
+document.querySelectorAll('.modal-bg .modal').forEach(mod=>{
+  const x=document.createElement('button');
+  x.className='mx'; x.type='button'; x.textContent='✕'; x.title='Close';
+  x.onclick=()=>mod.closest('.modal-bg').classList.remove('open');
+  mod.prepend(x);
+});
 let toastT;
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),2200);}
 /* styled confirm dialog (replaces native confirm) */

@@ -1,5 +1,5 @@
 /* DocSentry service worker — offline app shell */
-const CACHE = 'docsentry-v2.6.0';
+const CACHE = 'docsentry-v2.7.0';
 const ASSETS = [
   './',
   './index.html',
