@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocSentry — Document Expiry Tracker</title>
+<meta name="theme-color" content="#ffb020">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DocSentry">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/fontsource/fonts/sn-pro:vf@latest/latin-wght-normal.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f4ef; --card:#ffffff; --ink:#1a1712; --muted:#7a7466;
+  --line:#e6e1d5; --accent:#ffb020; --accent-ink:#3a2a00;
+  --red:#e5484d; --red-bg:#fdecec; --orange:#f76b15; --orange-bg:#fef0e6;
+  --yellow:#d9a406; --yellow-bg:#fbf3d7; --green:#2f9e44; --green-bg:#e9f7ec;
+  --shadow:0 2px 10px rgba(26,23,18,.07);
+}
+[data-theme="dark"]{
+  --bg:#141210; --card:#1e1b17; --ink:#f2ede2; --muted:#9a927f;
+  --line:#332e26; --accent:#ffb020; --accent-ink:#3a2a00;
+  --red:#ff6369; --red-bg:#3a1d1e; --orange:#ff8a3d; --orange-bg:#3a2415;
+  --yellow:#e8b93c; --yellow-bg:#37300f; --green:#4cc25e; --green-bg:#16301b;
+  --shadow:0 2px 10px rgba(0,0,0,.35);
+}
+[data-theme="amethyst"]{
+  --bg:#151021; --card:#201936; --ink:#f0ecfa; --muted:#9d92bd;
+  --line:#352b52; --accent:#a78bfa; --accent-ink:#1c1233;
+  --red:#ff6b7a; --red-bg:#3d1a26; --orange:#ffa15e; --orange-bg:#3a2417;
+  --yellow:#f2cd5c; --yellow-bg:#363012; --green:#5dd88a; --green-bg:#153525;
+  --shadow:0 4px 18px rgba(167,139,250,.12);
+}
+[data-theme="ocean"]{
+  --bg:#eef4f8; --card:#ffffff; --ink:#0f2233; --muted:#5d7489;
+  --line:#d5e2ec; --accent:#1284d6; --accent-ink:#ffffff;
+  --red:#e5484d; --red-bg:#fdecec; --orange:#f76b15; --orange-bg:#fef0e6;
+  --yellow:#d9a406; --yellow-bg:#fbf3d7; --green:#188a52; --green-bg:#e6f6ee;
+  --shadow:0 2px 10px rgba(15,34,51,.08);
+}
+[data-theme="forest"]{
+  --bg:#f1f5ee; --card:#ffffff; --ink:#1b2a1c; --muted:#647a62;
+  --line:#dde6d8; --accent:#2e7d32; --accent-ink:#ffffff;
+  --red:#d84343; --red-bg:#fdecec; --orange:#e8700f; --orange-bg:#fdf0e2;
+  --yellow:#c79a06; --yellow-bg:#faf2d4; --green:#2e7d32; --green-bg:#e7f3e7;
+  --shadow:0 2px 10px rgba(27,42,28,.08);
+}
+[data-theme="rose"]{
+  --bg:#faf1f3; --card:#ffffff; --ink:#331520; --muted:#8f6b78;
+  --line:#f0dbe1; --accent:#d6336c; --accent-ink:#ffffff;
+  --red:#e5484d; --red-bg:#fdecec; --orange:#f76b15; --orange-bg:#fef0e6;
+  --yellow:#d9a406; --yellow-bg:#fbf3d7; --green:#2f9e44; --green-bg:#e9f7ec;
+  --shadow:0 2px 10px rgba(51,21,32,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"SN Pro",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  font-weight:900; background:var(--bg); color:var(--ink);
+  min-height:100vh; padding:18px 14px 90px; letter-spacing:.1px;
+}
+.wrap{max-width:1080px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-badge{width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--accent-ink);
+  display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;box-shadow:var(--shadow);flex-shrink:0}
+h1{font-size:22px;line-height:1.15;display:flex;flex-direction:column;justify-content:center}
+h1 small{font-size:11px;color:var(--muted);font-weight:900;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.spacer{flex:1}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+button{font-family:inherit;font-weight:900;border:none;cursor:pointer;border-radius:10px;
+  padding:10px 14px;font-size:13px;background:var(--card);color:var(--ink);
+  border:1.5px solid var(--line);transition:transform .06s ease, background .15s}
+button:hover{transform:translateY(-1px)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--red);border-color:var(--red)}
+button.ghost{background:transparent}
+button.small{padding:6px 10px;font-size:12px;border-radius:8px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow);cursor:pointer}
+.stat.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.stat .num{font-size:26px}
+.stat .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.stat.expired .num{color:var(--red)} .stat.d30 .num{color:var(--red)}
+.stat.d60 .num{color:var(--orange)} .stat.d90 .num{color:var(--yellow)} .stat.safe .num{color:var(--green)}
+
+/* attention */
+.attention{background:var(--red-bg);border:1.5px solid var(--red);border-radius:14px;padding:14px;margin-bottom:16px}
+.attention h2{font-size:14px;color:var(--red);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.attention .att-item{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;flex-wrap:wrap}
+.attention .att-item .who{color:var(--muted);font-size:12px}
+
+/* toolbar */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,textarea{font-family:inherit;font-weight:900;font-size:13px;color:var(--ink);
+  background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.toolbar input[type=search]{flex:1;min-width:160px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:7px 12px;border-radius:999px;font-size:12px;background:var(--card);border:1.5px solid var(--line);cursor:pointer}
+.chip.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.doc{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:8px;border-left-width:6px}
+.doc.s-expired{border-left-color:var(--red)} .doc.s-d30{border-left-color:var(--red)}
+.doc.s-d60{border-left-color:var(--orange)} .doc.s-d90{border-left-color:var(--yellow)} .doc.s-safe{border-left-color:var(--green)}
+.doc-top{display:flex;align-items:flex-start;gap:8px}
+.doc-title{font-size:16px;line-height:1.2}
+.doc-type{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.badge{margin-left:auto;padding:5px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+.b-expired{background:var(--red-bg);color:var(--red)} .b-d30{background:var(--red-bg);color:var(--red)}
+.b-d60{background:var(--orange-bg);color:var(--orange)} .b-d90{background:var(--yellow-bg);color:var(--yellow)}
+.b-safe{background:var(--green-bg);color:var(--green)}
+.doc-meta{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.doc-meta b{color:var(--ink)}
+.docnum{cursor:pointer;user-select:none;border-bottom:1px dashed var(--muted)}
+.lead-flag{font-size:12px;color:var(--orange);background:var(--orange-bg);border-radius:8px;padding:5px 8px}
+.doc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.empty{padding:50px 20px;text-align:center;color:var(--muted);font-size:15px;background:var(--card);
+  border:1.5px dashed var(--line);border-radius:16px}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;
+  padding:24px 12px;overflow-y:auto;z-index:50}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border-radius:18px;padding:20px;max-width:560px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h2{font-size:18px;margin-bottom:14px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.frow.full{grid-template-columns:1fr}
+.f label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.hint{font-size:11.5px;color:var(--muted);margin-top:3px;font-weight:900}
+.hist{font-size:13px;border-top:1.5px solid var(--line);padding:8px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:11px 18px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+textarea{resize:vertical}
+/* settings */
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+.theme-card{border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;text-align:center;background:var(--card)}
+.theme-card.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.swatch{height:44px;border-radius:9px;margin-bottom:7px;display:flex;overflow:hidden;border:1px solid rgba(0,0,0,.12)}
+.swatch i{flex:1}
+.theme-card .tname{font-size:12px}
+.setrow{display:flex;align-items:center;gap:10px;padding:12px 2px;border-top:1.5px solid var(--line)}
+.setrow .stext{flex:1}
+.setrow .stitle{font-size:14px}
+.setrow .sdesc{font-size:11.5px;color:var(--muted)}
+.switch{width:48px;height:27px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex-shrink:0;transition:background .15s}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .15s}
+.switch.on{background:var(--accent)}
+.switch.on::after{left:24px}
+.sec-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:14px 0 8px}
+/* PIN lock */
+.lock{position:fixed;inset:0;background:var(--bg);z-index:200;display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:18px;padding:20px}
+.lock.open{display:flex}
+.lock .logo-badge{width:64px;height:64px;font-size:30px;border-radius:18px}
+.lock h2{font-size:19px}.lock .sub{font-size:12.5px;color:var(--muted);margin-top:-10px}
+.pin-dots{display:flex;gap:14px;height:20px}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--muted);transition:background .1s}
+.pin-dots i.fill{background:var(--accent);border-color:var(--accent)}
+.pin-dots.err i{border-color:var(--red);background:var(--red-bg);animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pad{display:grid;grid-template-columns:repeat(3,74px);gap:12px}
+.pad button{height:64px;font-size:22px;border-radius:16px}
+.lock .msg{font-size:13px;color:var(--red);min-height:18px}
+/* attachments */
+.att-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1.5px solid var(--line);font-size:13px}
+.att-row .aname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line)}
+.att-full{width:100%;border-radius:12px;border:1.5px solid var(--line);margin:8px 0}
+.att-pdf{width:44px;height:44px;border-radius:8px;background:var(--red-bg);color:var(--red);
+  display:flex;align-items:center;justify-content:center;font-size:11px}
+/* report overlay */
+#reportView{position:fixed;inset:0;background:#fff;color:#1a1712;z-index:300;display:none;
+  overflow-y:auto;padding:16px;font-weight:400;font-family:Arial,Helvetica,sans-serif;font-size:12.5px}
+#reportView.open{display:block}
+#reportView .rp-bar{position:sticky;top:0;background:#1a1712;margin:-16px -16px 14px;padding:10px 14px;
+  display:flex;gap:8px;justify-content:flex-end}
+#reportView .rp-bar button{background:#ffb020;color:#3a2a00;border:none}
+#reportView .rp-bar .ghostb{background:transparent;color:#fff;border:1.5px solid #555}
+#reportView h1{font-size:20px}#reportView h1 span{color:#b07400}
+#reportView .sub{color:#777;font-size:11px;margin:3px 0 14px}
+#reportView .cards{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+#reportView .cardx{border:1.5px solid #ddd;border-radius:8px;padding:7px 12px;text-align:center;flex:1;min-width:70px}
+#reportView .cardx b{font-size:18px;display:block}
+#reportView .r{color:#c62828}#reportView .o{color:#e8700f}#reportView .y{color:#b08c00}#reportView .g{color:#2e7d32}
+#reportView h2{font-size:14px;margin:16px 0 6px;border-bottom:2px solid #1a1712;padding-bottom:3px}
+#reportView .attn{padding:5px 8px;background:#fdecec;border-left:4px solid #c62828;margin-bottom:5px;border-radius:3px}
+#reportView table{width:100%;border-collapse:collapse;margin-top:6px}
+#reportView th{background:#1a1712;color:#fff;text-align:left;padding:6px 7px;font-size:10.5px;text-transform:uppercase}
+#reportView td{padding:6px 7px;border-bottom:1px solid #e5e0d5;vertical-align:top}
+#reportView tr.hold td{background:#f3efe4;font-weight:bold}
+#reportView small{color:#666}
+#reportView .foot{margin:22px 0 10px;text-align:center;color:#999;font-size:10px;letter-spacing:2px;text-transform:uppercase}
+#reportView .tblwrap{overflow-x:auto}
+@media print{
+  body.printing>*{display:none!important}
+  body.printing #reportView{display:block!important;position:static;overflow:visible;padding:0}
+  body.printing #reportView .rp-bar{display:none!important}
+  body.printing footer,body.printing .toast{display:none!important}
+}
+@media(max-width:640px){.themes{grid-template-columns:repeat(2,1fr)}}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1.5px solid var(--line);
+  padding:10px 14px;text-align:center;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+footer b{color:var(--accent)}
+@media(max-width:640px){
+  body{padding:12px 10px 90px}
+  .frow{grid-template-columns:1fr}
+  h1{font-size:18px} h1 small{font-size:10px}
+  .logo-badge{width:38px;height:38px;font-size:18px;border-radius:10px}
+  header{gap:8px}
+  .hbtns{width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .hbtns button{padding:11px 6px;font-size:12px;white-space:nowrap}
+  .hbtns .primary{grid-column:1/-1;padding:13px;font-size:14px}
+  .grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(3,1fr);gap:7px}
+  .stat{padding:9px}.stat .num{font-size:21px}.stat .lbl{font-size:9.5px;letter-spacing:.5px}
+  input,select,textarea{font-size:16px;padding:12px}
+  button.small{padding:9px 12px}
+  .toolbar input[type=search]{min-width:100%}
+  .modal{padding:16px;border-radius:16px}
+  .modal-bg{padding:10px 8px}
+  .setrow{flex-wrap:wrap}
+  .setrow .stext{flex:1 1 100%}
+  .pad{grid-template-columns:repeat(3,minmax(64px,1fr));width:100%;max-width:280px}
+  .pad button{height:58px}
+  .att-full{max-height:60vh;object-fit:contain}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-badge">🛡️</div>
+      <h1>DocSentry <small>Document Expiry Tracker · v2.4</small></h1>
+    </div>
+    <span id="syncBadge" title="Cloud sync" style="display:none;width:11px;height:11px;border-radius:50%;flex-shrink:0;transition:background .2s"></span>
+    <div class="spacer"></div>
+    <div class="hbtns">
+      <button id="btnDigest" title="WhatsApp digest">📲 Digest</button>
+      <button id="btnHolders">👨‍👩‍👧 Holders</button>
+      <button id="btnLock" title="Lock now" style="display:none">🔒</button>
+      <button id="btnSettings" title="Settings">⚙️ Settings</button>
+      <button class="primary" id="btnAdd">＋ Add Document</button>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="attention" id="attention" style="display:none">
+    <h2>⚠️ Needs Attention</h2>
+    <div id="attList"></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Search documents…">
+    <select id="fType"><option value="">All types</option></select>
+    <div class="chips" id="holderChips"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">No documents yet. Hit <b>＋ Add Document</b> to start tracking.</div>
+</div>
+
+<!-- Add/Edit modal -->
+<div class="modal-bg" id="mDoc">
+  <div class="modal">
+    <h2 id="mDocTitle">Add Document</h2>
+    <div class="frow full"><div class="f"><label>Document name</label><input id="dName" placeholder="e.g. Manan — Passport"></div></div>
+    <div class="frow">
+      <div class="f"><label>Type</label><select id="dType"></select></div>
+      <div class="f"><label>Holder</label><select id="dHolder"></select></div>
+    </div>
+    <div class="frow">
+      <div class="f"><label>Document number (masked in list)</label><input id="dNum" placeholder="Optional"></div>
+      <div class="f"><label>Issue date</label><input type="date" id="dIssue"></div>
+    </div>
+    <div class="frow">
+      <div class="f"><label>Expiry date *</label><input type="date" id="dExpiry"></div>
+      <div class="f"><label>Renewal lead time (days)</label><input type="number" id="dLead" min="0" placeholder="auto"><div class="hint">Days needed to complete renewal</div></div>
+    </div>
+    <div class="frow">
+      <div class="f"><label>Recurrence on renew</label>
+        <select id="dRecur">
+          <option value="0">None</option><option value="1">Every month</option>
+          <option value="3">Every 3 months</option><option value="6">Every 6 months</option>
+          <option value="12">Every 1 year</option><option value="24">Every 2 years</option>
+          <option value="36">Every 3 years</option><option value="60">Every 5 years</option>
+          <option value="120">Every 10 years</option><option value="180">Every 15 years</option>
+          <option value="240">Every 20 years</option>
+        </select></div>
+      <div class="f"><label>Renewal portal link</label><input id="dLink" placeholder="https://…"><div class="hint">Auto-filled for known types</div></div>
+    </div>
+    <div class="frow full"><div class="f"><label>Renewal checklist / notes</label><textarea id="dNotes" rows="3" placeholder="Docs needed, fees, steps…"></textarea></div></div>
+    <div class="frow full"><div class="f"><label>Attachments (photo / scan / PDF — stored on this device)</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="small" id="dAttachBtn">📎 Add file</button>
+        <span class="hint" id="dAttachHint"></span>
+      </div>
+      <div id="dAttachList" style="margin-top:8px"></div>
+    </div></div>
+    <div class="modal-actions">
+      <button class="ghost" data-close>Cancel</button>
+      <button class="primary" id="dSave">Save Document</button>
+    </div>
+  </div>
+</div>
+
+<!-- Renew modal -->
+<div class="modal-bg" id="mRenew">
+  <div class="modal">
+    <h2>Mark Renewed — <span id="rName"></span></h2>
+    <div class="frow">
+      <div class="f"><label>Renewed on</label><input type="date" id="rDate"></div>
+      <div class="f"><label>New expiry date *</label><input type="date" id="rExpiry"></div>
+    </div>
+    <div class="frow">
+      <div class="f"><label>Cost (₹)</label><input type="number" id="rCost" min="0" placeholder="0"></div>
+      <div class="f"><label>Where / how</label><input id="rWhere" placeholder="e.g. Parivahan online"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" data-close>Cancel</button>
+      <button class="primary" id="rSave">Save Renewal</button>
+    </div>
+  </div>
+</div>
+
+<!-- History modal -->
+<div class="modal-bg" id="mHist">
+  <div class="modal">
+    <h2>Renewal History — <span id="hName"></span></h2>
+    <div id="hList"></div>
+    <div class="modal-actions"><button class="ghost" data-close>Close</button></div>
+  </div>
+</div>
+
+<!-- Holders modal -->
+<div class="modal-bg" id="mHold">
+  <div class="modal">
+    <h2>Manage Holders</h2>
+    <div class="frow full"><div class="f"><label>Add holder</label>
+      <div style="display:flex;gap:8px"><input id="newHolder" placeholder="e.g. Papa" style="flex:1"><button class="primary" id="addHolder">Add</button></div>
+    </div></div>
+    <div id="holdList"></div>
+    <div class="modal-actions"><button class="ghost" data-close>Close</button></div>
+  </div>
+</div>
+
+<!-- Digest modal -->
+<div class="modal-bg" id="mDig">
+  <div class="modal">
+    <h2>📲 WhatsApp Digest</h2>
+    <div class="frow full"><div class="f"><textarea id="digText" rows="12" style="font-family:ui-monospace,monospace;font-weight:600"></textarea></div></div>
+    <div class="modal-actions">
+      <button class="ghost" data-close>Close</button>
+      <button class="primary" id="digCopy">Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-bg" id="mSet">
+  <div class="modal">
+    <h2>⚙️ Settings</h2>
+    <div class="sec-label">Behavior</div>
+    <div class="setrow" style="border-top:none">
+      <div class="stext"><div class="stitle">Browser notifications</div>
+      <div class="sdesc">Alert on open when documents need attention</div></div>
+      <div class="switch" id="swNotif"></div>
+    </div>
+    <div class="setrow">
+      <div class="stext"><div class="stitle">Mask document numbers</div>
+      <div class="sdesc">Hide numbers as •••• 1234 (tap to reveal)</div></div>
+      <div class="switch" id="swMask"></div>
+    </div>
+    <div class="setrow">
+      <div class="stext"><div class="stitle">Show holder in digest</div>
+      <div class="sdesc">Include holder names in WhatsApp digest</div></div>
+      <div class="switch" id="swDigHolder"></div>
+    </div>
+    <div class="sec-label">Security</div>
+    <div class="setrow">
+      <div class="stext"><div class="stitle">App PIN lock</div>
+      <div class="sdesc" id="pinDesc">No PIN set — tool opens directly</div></div>
+      <button class="small primary" id="btnSetPin">Set PIN</button>
+      <button class="small danger" id="btnRemPin" style="display:none">Remove</button>
+    </div>
+    <div class="sec-label">Cloud Backup — Google Sheets</div>
+    <div class="setrow" style="border-top:none;flex-direction:column;align-items:stretch;gap:8px">
+      <input id="gsUrl" placeholder="Paste your Apps Script Web App URL…" style="width:100%">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="small primary" id="gsPush">⬆ Push to Sheet</button>
+        <button class="small" id="gsPull">⬇ Pull from Sheet</button>
+        <button class="small ghost" id="gsHelp">📋 Get setup script</button>
+      </div>
+      <div class="sdesc" id="gsStatus">Not configured. Attachments are not synced (device-only).</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="stext"><div class="stitle" style="font-size:13px">Auto-push changes</div>
+        <div class="sdesc">Every add / edit / delete / renewal syncs to the Sheet automatically</div></div>
+        <div class="switch" id="swAutoPush"></div>
+      </div>
+    </div>
+    <div class="sec-label">Report</div>
+    <div class="setrow" style="border-top:none">
+      <div class="stext"><div class="stitle">Full PDF report</div>
+      <div class="sdesc">All documents, statuses &amp; renewal history — print or save as PDF</div></div>
+      <button class="small primary" id="btnReport">📄 Generate</button>
+    </div>
+    <div class="sec-label">Data</div>
+    <div class="setrow" style="border-top:none">
+      <div class="stext"><div class="stitle">Backup file (JSON)</div>
+      <div class="sdesc">Manual export / import of all data &amp; settings</div></div>
+      <button class="small primary" id="btnExport">⬇ Export</button>
+      <button class="small" id="btnImport">⬆ Import</button>
+    </div>
+    <div class="sec-label">Theme</div>
+    <div class="themes" id="themeGrid"></div>
+    <div class="modal-actions"><button class="ghost" data-close>Close</button></div>
+  </div>
+</div>
+
+<!-- Apps Script help modal -->
+<div class="modal-bg" id="mGs">
+  <div class="modal">
+    <h2>📋 Google Sheets Sync Setup</h2>
+    <div class="sdesc" style="margin-bottom:8px">
+      1. Open <b>sheets.new</b> → Extensions → Apps Script<br>
+      2. Delete everything, paste this script, save<br>
+      3. Deploy → New deployment → <b>Web app</b> → Execute as <b>Me</b>, access <b>Anyone</b><br>
+      4. Copy the Web App URL into DocSentry settings
+    </div>
+    <textarea id="gsCode" rows="10" readonly style="width:100%;font-family:ui-monospace,monospace;font-weight:600;font-size:12px"></textarea>
+    <div class="modal-actions">
+      <button class="ghost" data-close>Close</button>
+      <button class="primary" id="gsCodeCopy">Copy Script</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lock screen -->
+<div class="lock" id="lockScr">
+  <div class="logo-badge">🛡️</div>
+  <h2 id="lockTitle">Enter PIN</h2>
+  <div class="sub" id="lockSub">DocSentry is locked</div>
+  <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <div class="msg" id="lockMsg"></div>
+  <div class="pad" id="pad"></div>
+  <button class="ghost" id="lockCancel" style="display:none">Cancel</button>
+</div>
+
+<!-- Attachments viewer modal -->
+<div class="modal-bg" id="mAtt">
+  <div class="modal">
+    <h2>📎 Attachments — <span id="attDocName"></span></h2>
+    <div id="attViewer"></div>
+    <div class="modal-actions"><button class="ghost" data-close>Close</button></div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="modal-bg" id="mConf" style="z-index:120">
+  <div class="modal" style="max-width:380px">
+    <h2 id="confTitle">Confirm</h2>
+    <div id="confMsg" style="font-size:14px;color:var(--muted);margin-bottom:4px"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="confNo">Cancel</button>
+      <button class="danger" id="confYes" style="background:var(--red);color:#fff;border-color:var(--red)">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="reportView"></div>
+<input type="file" id="fileAtt" accept="image/*,application/pdf" multiple style="display:none">
+<input type="file" id="fileImp" accept=".json" style="display:none">
+<div class="toast" id="toast"></div>
+<footer>BUILT AS A TOOL, USED LIKE A <b>WEAPON</b></footer>
+
+<script>
+'use strict';
+/* ================= DocSentry v1.0 ================= */
+const LS='docsentry_v1';
+const TYPE_PRESETS=[
+ {t:'Passport',lead:60,link:'https://www.passportindia.gov.in',recur:120},
+ {t:'Driving License',lead:30,link:'https://parivahan.gov.in',recur:0},
+ {t:'Vehicle Insurance',lead:15,link:'',recur:12},
+ {t:'Vehicle PUC',lead:7,link:'https://puc.parivahan.gov.in',recur:6},
+ {t:'Vehicle RC',lead:30,link:'https://parivahan.gov.in',recur:0},
+ {t:'Health Insurance',lead:15,link:'',recur:12},
+ {t:'Life / Term Insurance',lead:15,link:'',recur:12},
+ {t:'PAN',lead:0,link:'https://www.incometax.gov.in',recur:0},
+ {t:'Aadhaar Update',lead:15,link:'https://uidai.gov.in',recur:0},
+ {t:'Visa',lead:60,link:'',recur:0},
+ {t:'Trade / FSSAI License',lead:30,link:'https://foscos.fssai.gov.in',recur:12},
+ {t:'Domain Name',lead:15,link:'',recur:12},
+ {t:'SSL Certificate',lead:15,link:'',recur:12},
+ {t:'Custom',lead:30,link:'',recur:0},
+];
+let state=load();
+function load(){
+  let s=null;
+  try{s=JSON.parse(localStorage.getItem(LS));}catch(e){}
+  if(!s||!s.docs)s={docs:[],holders:['Me'],theme:'light',filterHolder:'',filterStatus:''};
+  if(s.notif===undefined)s.notif=true;
+  if(s.maskNums===undefined)s.maskNums=true;
+  if(s.digHolder===undefined)s.digHolder=true;
+  if(s.autoPush===undefined)s.autoPush=true;
+  s.filterHolder=''; s.filterStatus=''; // filters are session-only — every open starts showing all documents
+  return s;
+}
+function save(){localStorage.setItem(LS,JSON.stringify(state));scheduleAutoPush();}
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---- IST date helpers ---- */
+function istToday(){ // yyyy-mm-dd of today in IST
+  const now=new Date(); const ist=new Date(now.getTime()+(330+now.getTimezoneOffset())*60000);
+  return ist.toISOString().slice(0,10);
+}
+function daysLeft(exp){ // whole days from IST-today to expiry
+  if(!exp)return null;
+  return Math.round((new Date(exp+'T00:00:00Z')-new Date(istToday()+'T00:00:00Z'))/86400000);
+}
+function fmt(d){ if(!d)return '—'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; }
+function istStamp(){
+  const now=new Date(); const ist=new Date(now.getTime()+(330+now.getTimezoneOffset())*60000);
+  const p=n=>String(n).padStart(2,'0');
+  return `${p(ist.getUTCDate())}/${p(ist.getUTCMonth()+1)}/${ist.getUTCFullYear()} ${p(ist.getUTCHours())}:${p(ist.getUTCMinutes())} IST`;
+}
+
+/* ---- status ---- */
+function statusOf(doc){
+  const dl=daysLeft(doc.expiry);
+  if(dl===null)return{k:'safe',label:'No date'};
+  if(dl<0)return{k:'expired',label:`Expired ${Math.abs(dl)}d ago`};
+  if(dl<=30)return{k:'d30',label:`${dl} days left`};
+  if(dl<=60)return{k:'d60',label:`${dl} days left`};
+  if(dl<=90)return{k:'d90',label:`${dl} days left`};
+  return{k:'safe',label:`${dl} days left`};
+}
+function inActionWindow(doc){ // lead-time aware
+  const dl=daysLeft(doc.expiry); if(dl===null)return false;
+  return dl>=0 && dl<=(doc.lead??30);
+}
+function needsAttention(doc){ const dl=daysLeft(doc.expiry); return dl!==null&&(dl<0||dl<=30||inActionWindow(doc)); }
+
+/* ---- render ---- */
+function render(){
+  document.documentElement.dataset.theme=state.theme;
+  renderStats(); renderAttention(); renderChips(); renderTypeFilter(); renderGrid();
+  save();
+}
+function counts(){
+  const c={expired:0,d30:0,d60:0,d90:0,safe:0};
+  state.docs.forEach(d=>c[statusOf(d).k]++); return c;
+}
+function renderStats(){
+  const c=counts();
+  const items=[['expired','Expired',c.expired],['d30','< 30 Days',c.d30],['d60','< 60 Days',c.d60],['d90','< 90 Days',c.d90],['safe','Safe',c.safe]];
+  $('stats').innerHTML=items.map(([k,l,n])=>
+    `<div class="stat ${k} ${state.filterStatus===k?'active':''}" data-st="${k}"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join('');
+  $('stats').querySelectorAll('.stat').forEach(el=>el.onclick=()=>{
+    state.filterStatus=state.filterStatus===el.dataset.st?'':el.dataset.st; render();
+  });
+}
+function renderAttention(){
+  const items=state.docs.filter(needsAttention).sort((a,b)=>daysLeft(a.expiry)-daysLeft(b.expiry));
+  $('attention').style.display=items.length?'block':'none';
+  $('attList').innerHTML=items.map(d=>{
+    const s=statusOf(d);
+    return `<div class="att-item">🔴 <b>${esc(d.name)}</b> <span class="who">(${esc(d.holder)})</span> — ${s.label}${inActionWindow(d)&&daysLeft(d.expiry)>30?' · renewal window open':''}</div>`;
+  }).join('');
+}
+function renderChips(){
+  const chips=['All',...state.holders];
+  $('holderChips').innerHTML=chips.map(h=>{
+    const v=h==='All'?'':h;
+    return `<div class="chip ${state.filterHolder===v?'active':''}" data-h="${esc(v)}">${esc(h)}</div>`;
+  }).join('');
+  $('holderChips').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{state.filterHolder=el.dataset.h;render();});
+}
+function renderTypeFilter(){
+  const cur=$('fType').value;
+  const types=[...new Set(state.docs.map(d=>d.type))].sort();
+  $('fType').innerHTML='<option value="">All types</option>'+types.map(t=>`<option ${t===cur?'selected':''}>${esc(t)}</option>`).join('');
+}
+function visibleDocs(){
+  const q=$('q').value.trim().toLowerCase(), ft=$('fType').value;
+  return state.docs.filter(d=>{
+    if(state.filterHolder&&d.holder!==state.filterHolder)return false;
+    if(ft&&d.type!==ft)return false;
+    if(state.filterStatus&&statusOf(d).k!==state.filterStatus)return false;
+    if(q&&!(d.name+' '+d.type+' '+d.holder+' '+(d.notes||'')).toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>(daysLeft(a.expiry)??99999)-(daysLeft(b.expiry)??99999));
+}
+function mask(num){
+  if(!num)return '';
+  if(!state.maskNums)return num;
+  return num.length<=4?'••••':'•••• '+num.slice(-4);
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function renderGrid(){
+  const docs=visibleDocs();
+  $('empty').style.display=state.docs.length?'none':'block';
+  $('grid').innerHTML=docs.map(d=>{
+    const s=statusOf(d);
+    const lead=inActionWindow(d)&&s.k!=='expired'?`<div class="lead-flag">⏳ Renewal window open — needs ~${d.lead} days to process</div>`:'';
+    return `<div class="doc s-${s.k}">
+      <div class="doc-top"><div><div class="doc-title">${esc(d.name)}</div>
+        <div class="doc-type">${esc(d.type)} · ${esc(d.holder)}</div></div>
+        <div class="badge b-${s.k}">${s.label}</div></div>
+      <div class="doc-meta">
+        <span>Expiry: <b>${fmt(d.expiry)}</b>${d.issue?` · Issued: ${fmt(d.issue)}`:''}</span>
+        ${d.number?`<span>No: <span class="docnum" data-id="${d.id}" data-shown="0">${esc(mask(d.number))}</span>${state.maskNums?' <small>(tap to reveal)</small>':''}</span>`:''}
+        ${d.recur?`<span>Auto-rolls every ${d.recur%12===0?(d.recur/12)+' year'+(d.recur>12?'s':''):d.recur+' month'+(d.recur>1?'s':'')} on renewal</span>`:''}
+        ${d.notes?`<span>📝 ${esc(d.notes)}</span>`:''}
+      </div>
+      ${lead}
+      <div class="doc-actions">
+        <button class="small primary" data-act="renew" data-id="${d.id}">✅ Renewed</button>
+        ${d.link?`<button class="small" data-act="link" data-id="${d.id}">🔗 Portal</button>`:''}
+        <button class="small" data-act="att" data-id="${d.id}" data-attbadge="${d.id}">📎</button>
+        <button class="small" data-act="hist" data-id="${d.id}">📜 History</button>
+        <button class="small" data-act="edit" data-id="${d.id}">✏️ Edit</button>
+        <button class="small danger" data-act="del" data-id="${d.id}">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+  $('grid').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>action(b.dataset.act,b.dataset.id));
+  $('grid').querySelectorAll('[data-attbadge]').forEach(async b=>{
+    try{const n=await attCount(b.dataset.attbadge);if(n)b.textContent=`📎 ${n}`;}catch(_){}
+  });
+  $('grid').querySelectorAll('.docnum').forEach(el=>el.onclick=()=>{
+    const d=state.docs.find(x=>x.id===el.dataset.id);
+    const shown=el.dataset.shown==='1';
+    el.textContent=shown?mask(d.number):d.number; el.dataset.shown=shown?'0':'1';
+  });
+}
+
+/* ---- actions ---- */
+let editId=null,renewId=null;
+function action(act,id){
+  const d=state.docs.find(x=>x.id===id); if(!d)return;
+  if(act==='edit'){openDocModal(d);}
+  if(act==='del'){ askConfirm('Delete document?',`"${d.name}" and its attachments will be permanently deleted.`,'🗑 Delete',()=>{
+    state.docs=state.docs.filter(x=>x.id!==id);attDelDoc(id);toast('Deleted');render();}); }
+  if(act==='att'){openAttViewer(d);}
+  if(act==='link'){window.open(d.link,'_blank');}
+  if(act==='renew'){
+    renewId=id; $('rName').textContent=d.name;
+    $('rDate').value=istToday(); $('rCost').value=''; $('rWhere').value='';
+    if(d.recur){const e=new Date(d.expiry+'T00:00:00Z');e.setUTCMonth(e.getUTCMonth()+d.recur);$('rExpiry').value=e.toISOString().slice(0,10);}
+    else $('rExpiry').value='';
+    open('mRenew');
+  }
+  if(act==='hist'){
+    $('hName').textContent=d.name;
+    $('hList').innerHTML=(d.history&&d.history.length)?d.history.slice().reverse().map(h=>
+      `<div class="hist"><span>Renewed <b>${fmt(h.date)}</b> → new expiry <b>${fmt(h.newExpiry)}</b></span><span>${h.cost?'₹'+h.cost:''} ${esc(h.where||'')}</span></div>`).join('')
+      :'<div class="hist">No renewals logged yet.</div>';
+    open('mHist');
+  }
+}
+$('rSave').onclick=()=>{
+  const d=state.docs.find(x=>x.id===renewId); if(!d)return;
+  const nx=$('rExpiry').value; if(!nx){toast('New expiry date required');return;}
+  d.history=d.history||[];
+  d.history.push({date:$('rDate').value||istToday(),newExpiry:nx,cost:$('rCost').value||'',where:$('rWhere').value.trim()});
+  d.issue=$('rDate').value||d.issue; d.expiry=nx;
+  close('mRenew'); toast('Renewal saved — countdown reset ✅'); render();
+};
+
+/* ---- add/edit modal ---- */
+function fillTypeSelect(){
+  $('dType').innerHTML=TYPE_PRESETS.map(p=>`<option>${p.t}</option>`).join('');
+}
+function fillHolderSelect(){
+  $('dHolder').innerHTML=state.holders.map(h=>`<option>${esc(h)}</option>`).join('');
+}
+$('dType').addEventListener('change',()=>{
+  const p=TYPE_PRESETS.find(x=>x.t===$('dType').value); if(!p)return;
+  if(!editId||!$('dLead').value)$('dLead').value=p.lead;
+  if(!$('dLink').value)$('dLink').value=p.link;
+  if(!editId)$('dRecur').value=String(p.recur);
+});
+function openDocModal(d){
+  editId=d?d.id:null;
+  $('mDocTitle').textContent=d?'Edit Document':'Add Document';
+  fillTypeSelect(); fillHolderSelect();
+  $('dName').value=d?d.name:''; $('dType').value=d?d.type:'Passport';
+  $('dHolder').value=d?d.holder:state.holders[0];
+  $('dNum').value=d?d.number||'':''; $('dIssue').value=d?d.issue||'':'';
+  $('dExpiry').value=d?d.expiry:''; $('dLead').value=d?(d.lead??''):(TYPE_PRESETS[0].lead);
+  $('dRecur').value=d?String(d.recur||0):String(TYPE_PRESETS[0].recur);
+  $('dLink').value=d?d.link||'':TYPE_PRESETS[0].link;
+  $('dNotes').value=d?d.notes||'':'';
+  pendingAtt=[]; renderAttEditor();
+  open('mDoc');
+}
+$('dSave').onclick=()=>{
+  const name=$('dName').value.trim(), expiry=$('dExpiry').value;
+  if(!name){toast('Name required');return;}
+  if(!expiry){toast('Expiry date required');return;}
+  const doc={
+    id:editId||uid(), name, type:$('dType').value, holder:$('dHolder').value,
+    number:$('dNum').value.trim(), issue:$('dIssue').value, expiry,
+    lead:Number($('dLead').value)||0, recur:Number($('dRecur').value)||0,
+    link:$('dLink').value.trim(), notes:$('dNotes').value.trim(),
+    history:(editId?(state.docs.find(x=>x.id===editId)?.history||[]):[])
+  };
+  if(editId){state.docs=state.docs.map(x=>x.id===editId?doc:x);}
+  else{state.docs.push(doc);}
+  if(pendingAtt.length){pendingAtt.forEach(a=>{a.docId=doc.id;attAdd(a);});pendingAtt=[];}
+  close('mDoc'); toast(editId?'Updated':'Document added'); editId=null; render();
+};
+
+/* ---- holders ---- */
+$('btnHolders').onclick=()=>{renderHolders();open('mHold');};
+function renderHolders(){
+  $('holdList').innerHTML=state.holders.map((h,i)=>
+    `<div class="hist"><span>👤 <b>${esc(h)}</b> — ${state.docs.filter(d=>d.holder===h).length} docs</span>
+     ${state.holders.length>1?`<button class="small danger" data-hi="${i}">Remove</button>`:''}</div>`).join('');
+  $('holdList').querySelectorAll('[data-hi]').forEach(b=>b.onclick=()=>{
+    const h=state.holders[Number(b.dataset.hi)];
+    if(state.docs.some(d=>d.holder===h)){toast('Holder has documents — reassign first');return;}
+    state.holders.splice(Number(b.dataset.hi),1); renderHolders(); render();
+  });
+}
+$('addHolder').onclick=()=>{
+  const v=$('newHolder').value.trim();
+  if(!v)return; if(state.holders.includes(v)){toast('Already exists');return;}
+  state.holders.push(v); $('newHolder').value=''; renderHolders(); render();
+};
+
+/* ---- digest ---- */
+$('btnDigest').onclick=()=>{
+  const att=state.docs.filter(needsAttention).sort((a,b)=>daysLeft(a.expiry)-daysLeft(b.expiry));
+  const soon=state.docs.filter(d=>!needsAttention(d)&&daysLeft(d.expiry)!==null&&daysLeft(d.expiry)<=90)
+    .sort((a,b)=>daysLeft(a.expiry)-daysLeft(b.expiry));
+  let t=`🛡️ *DocSentry — Document Status*\n_${istStamp()}_\n\n`;
+  if(att.length){
+    t+=`⚠️ *NEEDS ATTENTION (${att.length})*\n`;
+    att.forEach(d=>{const dl=daysLeft(d.expiry);const who=state.digHolder?` (${d.holder})`:'';
+      t+=`${dl<0?'🔴':'🟠'} ${d.name}${who} — ${dl<0?`expired ${Math.abs(dl)}d ago`:`${dl} days left`} · exp ${fmt(d.expiry)}\n`;});
+    t+='\n';
+  }
+  if(soon.length){
+    t+=`🟡 *COMING UP (90 days)*\n`;
+    soon.forEach(d=>{const who=state.digHolder?` (${d.holder})`:'';t+=`• ${d.name}${who} — ${daysLeft(d.expiry)} days · exp ${fmt(d.expiry)}\n`;});
+    t+='\n';
+  }
+  if(!att.length&&!soon.length)t+='✅ All documents safe. Nothing due in the next 90 days.\n';
+  t+=`\n📊 Total tracked: ${state.docs.length}`;
+  $('digText').value=t; open('mDig');
+};
+$('digCopy').onclick=()=>{
+  navigator.clipboard.writeText($('digText').value).then(()=>toast('Copied — paste in WhatsApp 📲'));
+};
+
+/* ---- export/import ---- */
+$('btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`docsentry-backup-${istToday()}.json`; a.click(); toast('Backup exported');
+};
+$('btnImport').onclick=()=>$('fileImp').click();
+$('fileImp').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const s=JSON.parse(r.result);
+    if(!s.docs||!Array.isArray(s.docs))throw 0;
+    state=s; toast(`Imported ${s.docs.length} documents`); render();
+  }catch(_){toast('Invalid backup file');}};
+  r.readAsText(f); e.target.value='';
+};
+
+/* ---- notifications ---- */
+function notifyAttention(){
+  if(!state.notif)return;
+  const att=state.docs.filter(needsAttention);
+  if(!att.length||!('Notification'in window))return;
+  const fire=()=>{const n=new Notification('🛡️ DocSentry',{body:`${att.length} document${att.length>1?'s':''} need attention: ${att.slice(0,3).map(d=>d.name).join(', ')}${att.length>3?'…':''}`});setTimeout(()=>n.close(),8000);};
+  if(Notification.permission==='granted')fire();
+  else if(Notification.permission==='default')Notification.requestPermission().then(p=>{if(p==='granted')fire();});
+}
+
+/* ---- misc ---- */
+function open(id){$(id).classList.add('open');}
+function close(id){$(id).classList.remove('open');}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal-bg').classList.remove('open'));
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+let toastT;
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),2200);}
+/* styled confirm dialog (replaces native confirm) */
+function askConfirm(title,msg,okLabel,onOk){
+  $('confTitle').textContent=title; $('confMsg').textContent=msg;
+  $('confYes').textContent=okLabel||'Confirm';
+  $('confYes').onclick=()=>{close('mConf');onOk();};
+  $('confNo').onclick=()=>close('mConf');
+  open('mConf');
+}
+$('btnAdd').onclick=()=>openDocModal(null);
+
+/* ---- settings ---- */
+const THEMES=[
+ {id:'light',   name:'Classic Light', sw:['#f6f4ef','#ffffff','#ffb020','#1a1712']},
+ {id:'dark',    name:'Dark',          sw:['#141210','#1e1b17','#ffb020','#f2ede2']},
+ {id:'amethyst',name:'Amethyst',      sw:['#151021','#201936','#a78bfa','#f0ecfa']},
+ {id:'ocean',   name:'Ocean Blue',    sw:['#eef4f8','#ffffff','#1284d6','#0f2233']},
+ {id:'forest',  name:'Forest Green',  sw:['#f1f5ee','#ffffff','#2e7d32','#1b2a1c']},
+ {id:'rose',    name:'Rose',          sw:['#faf1f3','#ffffff','#d6336c','#331520']},
+];
+$('btnSettings').onclick=()=>{renderSettings();open('mSet');};
+function renderSettings(){
+  $('themeGrid').innerHTML=THEMES.map(t=>
+    `<div class="theme-card ${state.theme===t.id?'active':''}" data-th="${t.id}">
+      <div class="swatch">${t.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+      <div class="tname">${t.name}</div></div>`).join('');
+  $('themeGrid').querySelectorAll('.theme-card').forEach(el=>el.onclick=()=>{
+    state.theme=el.dataset.th; render(); renderSettings();
+  });
+  setSwitch('swNotif',state.notif); setSwitch('swMask',state.maskNums); setSwitch('swDigHolder',state.digHolder);
+  const hasPin=!!state.pinHash;
+  $('pinDesc').textContent=hasPin?'PIN active — asked on every open':'No PIN set — tool opens directly';
+  $('btnSetPin').textContent=hasPin?'Change PIN':'Set PIN';
+  $('btnRemPin').style.display=hasPin?'':'none';
+  $('gsUrl').value=state.gsUrl||'';
+  setSwitch('swAutoPush',state.autoPush);
+  gsStatus();
+  updateLockBtn();
+}
+function setSwitch(id,on){$(id).classList.toggle('on',!!on);}
+$('swNotif').onclick=()=>{state.notif=!state.notif;setSwitch('swNotif',state.notif);save();
+  if(state.notif&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission();};
+$('swMask').onclick=()=>{state.maskNums=!state.maskNums;setSwitch('swMask',state.maskNums);render();};
+$('swDigHolder').onclick=()=>{state.digHolder=!state.digHolder;setSwitch('swDigHolder',state.digHolder);save();};
+
+/* ---- PIN lock ---- */
+async function hashPin(p){
+  try{
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('docsentry:'+p));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch(e){ // fallback for non-secure contexts
+    let h=5381; const s='docsentry:'+p;
+    for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;
+    return 'f'+h.toString(16);
+  }
+}
+let pinBuf='', pinMode='unlock', pinFirst=''; // modes: unlock | set1 | set2
+function renderDots(err){
+  const dots=$('pinDots');
+  dots.classList.toggle('err',!!err);
+  [...dots.children].forEach((d,i)=>d.classList.toggle('fill',i<pinBuf.length));
+}
+function buildPad(){
+  const keys=['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  $('pad').innerHTML=keys.map(k=>k?`<button data-k="${k}">${k}</button>`:'<span></span>').join('');
+  $('pad').querySelectorAll('button').forEach(b=>b.onclick=()=>padPress(b.dataset.k));
+}
+async function padPress(k){
+  $('lockMsg').textContent='';
+  if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);renderDots();return;}
+  if(pinBuf.length>=4)return;
+  pinBuf+=k; renderDots();
+  if(pinBuf.length<4)return;
+  const entered=pinBuf;
+  if(pinMode==='unlock'){
+    const h=await hashPin(entered);
+    if(h===state.pinHash){unlockUI();}
+    else{renderDots(true);$('lockMsg').textContent='Wrong PIN — try again';setTimeout(()=>{pinBuf='';renderDots();},450);}
+  }else if(pinMode==='set1'){
+    pinFirst=entered; pinBuf='';
+    $('lockTitle').textContent='Confirm PIN'; $('lockSub').textContent='Enter the same 4 digits again';
+    renderDots();
+  }else if(pinMode==='set2'){
+    if(entered===pinFirst){
+      state.pinHash=await hashPin(entered); save();
+      toast('PIN set 🔒'); unlockUI(); renderSettings();
+    }else{
+      renderDots(true);$('lockMsg').textContent='PINs didn\'t match — starting over';
+      setTimeout(()=>{pinBuf='';pinFirst='';pinMode='set1';
+        $('lockTitle').textContent='Set a PIN';$('lockSub').textContent='Choose 4 digits';renderDots();},600);
+      return;
+    }
+  }
+  if(pinMode==='set1'&&pinFirst)pinMode='set2';
+}
+function lockNow(){
+  if(!state.pinHash)return;
+  pinMode='unlock'; pinBuf=''; pinFirst='';
+  $('lockTitle').textContent='Enter PIN'; $('lockSub').textContent='DocSentry is locked';
+  $('lockMsg').textContent=''; renderDots(); buildPad();
+  $('lockCancel').style.display='none';
+  $('lockScr').classList.add('open');
+}
+function unlockUI(){pinBuf='';$('lockScr').classList.remove('open');renderDots();}
+function startSetPin(){
+  pinMode='set1'; pinBuf=''; pinFirst='';
+  $('lockTitle').textContent='Set a PIN'; $('lockSub').textContent='Choose 4 digits';
+  $('lockMsg').textContent=''; renderDots(); buildPad();
+  $('lockCancel').style.display='';
+  close('mSet'); $('lockScr').classList.add('open');
+}
+$('lockCancel').onclick=()=>{unlockUI();toast('PIN setup cancelled');};
+$('btnSetPin').onclick=startSetPin;
+$('btnRemPin').onclick=()=>{
+  askConfirm('Remove PIN lock?','The tool will open directly without asking for a PIN.','Remove PIN',()=>{
+    delete state.pinHash;save();toast('PIN removed');renderSettings();updateLockBtn();});
+};
+$('btnLock').onclick=lockNow;
+function updateLockBtn(){$('btnLock').style.display=state.pinHash?'':'none';}
+// keyboard support on lock screen
+document.addEventListener('keydown',e=>{
+  if(!$('lockScr').classList.contains('open'))return;
+  if(/^[0-9]$/.test(e.key))padPress(e.key);
+  if(e.key==='Backspace')padPress('⌫');
+});
+
+/* ================= v2: Attachments (IndexedDB) ================= */
+let idb=null;
+function idbOpen(){
+  return new Promise((res,rej)=>{
+    if(idb)return res(idb);
+    const rq=indexedDB.open('docsentry_files',1);
+    rq.onupgradeneeded=()=>{const db=rq.result;
+      if(!db.objectStoreNames.contains('files')){
+        const st=db.createObjectStore('files',{keyPath:'id'});
+        st.createIndex('docId','docId');
+      }};
+    rq.onsuccess=()=>{idb=rq.result;res(idb);};
+    rq.onerror=()=>rej(rq.error);
+  });
+}
+async function attAdd(rec){const db=await idbOpen();
+  return new Promise((res,rej)=>{const tx=db.transaction('files','readwrite');
+    tx.objectStore('files').put(rec);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+async function attList(docId){const db=await idbOpen();
+  return new Promise((res,rej)=>{const rq=db.transaction('files').objectStore('files').index('docId').getAll(docId);
+    rq.onsuccess=()=>res(rq.result||[]);rq.onerror=()=>rej(rq.error);});}
+async function attDel(id){const db=await idbOpen();
+  return new Promise((res,rej)=>{const tx=db.transaction('files','readwrite');
+    tx.objectStore('files').delete(id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+async function attDelDoc(docId){const files=await attList(docId);for(const f of files)await attDel(f.id);}
+async function attCount(docId){return (await attList(docId)).length;}
+
+/* pending attachments in add/edit modal */
+let pendingAtt=[]; // for new docs before save: {id,docId:'',name,type,data}
+$('dAttachBtn').onclick=()=>$('fileAtt').click();
+$('fileAtt').onchange=async e=>{
+  for(const f of e.target.files){
+    if(f.size>4*1024*1024){toast(`${f.name}: over 4 MB, skipped`);continue;}
+    const data=await new Promise((res,rej)=>{const r=new FileReader();
+      r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
+    pendingAtt.push({id:uid(),docId:editId||'',name:f.name,type:f.type,data,added:istToday()});
+    toast(`Attached: ${f.name} (saves with document)`);
+  }
+  e.target.value=''; renderAttEditor();
+};
+async function renderAttEditor(){
+  const existing=editId?await attList(editId):[];
+  const files=[...existing,...pendingAtt];
+  $('dAttachHint').textContent=files.length?`${files.length} file${files.length>1?'s':''}${pendingAtt.length?' · '+pendingAtt.length+' unsaved':''}`:'No files yet';
+  $('dAttachList').innerHTML=files.map(f=>{
+    const isPending=pendingAtt.some(p=>p.id===f.id);
+    return `<div class="att-row">
+      ${f.type.startsWith('image/')?`<img class="att-thumb" src="${f.data}" alt="">`:`<div class="att-pdf">PDF</div>`}
+      <span class="aname">${esc(f.name)}${isPending?' <small>· unsaved</small>':''}</span>
+      <button class="small danger" data-attdel="${f.id}" data-pend="${isPending?1:0}">🗑</button>
+    </div>`;}).join('');
+  $('dAttachList').querySelectorAll('[data-attdel]').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.pend==='1')pendingAtt=pendingAtt.filter(x=>x.id!==b.dataset.attdel);
+    else await attDel(b.dataset.attdel);
+    renderAttEditor();
+  });
+}
+
+/* viewer */
+async function openAttViewer(doc){
+  $('attDocName').textContent=doc.name;
+  const files=await attList(doc.id);
+  $('attViewer').innerHTML=files.length?files.map(f=>
+    `<div class="att-row" style="flex-wrap:wrap">
+      <span class="aname"><b>${esc(f.name)}</b></span>
+      <a href="${f.data}" download="${esc(f.name)}"><button class="small">⬇ Download</button></a>
+      ${f.type.startsWith('image/')?`<img class="att-full" src="${f.data}" alt="${esc(f.name)}">`:''}
+    </div>`).join('')
+    :'<div class="hist">No attachments.</div>';
+  open('mAtt');
+}
+
+/* ================= v2.1: PDF Report ================= */
+function statusWord(d){
+  const s=statusOf(d);
+  return {expired:'EXPIRED',d30:'URGENT',d60:'DUE SOON',d90:'UPCOMING',safe:'SAFE'}[s.k]+' · '+s.label;
+}
+$('btnReport').onclick=()=>{
+  const c=counts();
+  const byHolder={};
+  state.holders.forEach(h=>byHolder[h]=state.docs.filter(d=>d.holder===h).sort((a,b)=>(daysLeft(a.expiry)??9e9)-(daysLeft(b.expiry)??9e9)));
+  const att=state.docs.filter(needsAttention).sort((a,b)=>daysLeft(a.expiry)-daysLeft(b.expiry));
+  const sk={expired:'#c62828',d30:'#c62828',d60:'#e8700f',d90:'#b08c00',safe:'#2e7d32'};
+  let rows='';
+  for(const[h,docs]of Object.entries(byHolder)){
+    if(!docs.length)continue;
+    rows+=`<tr class="hold"><td colspan="6">👤 ${esc(h)} — ${docs.length} document${docs.length>1?'s':''}</td></tr>`;
+    docs.forEach(d=>{
+      const s=statusOf(d);
+      const hist=(d.history||[]).map(x=>`${fmt(x.date)}${x.cost?' · ₹'+x.cost:''}${x.where?' · '+esc(x.where):''}`).join('<br>');
+      rows+=`<tr>
+        <td><b>${esc(d.name)}</b><br><small>${esc(d.type)}${d.number?' · '+esc(mask(d.number)):''}</small></td>
+        <td>${fmt(d.issue)}</td><td><b>${fmt(d.expiry)}</b></td>
+        <td style="color:${sk[s.k]}"><b>${statusWord(d)}</b>${inActionWindow(d)&&(daysLeft(d.expiry)??0)>=0?`<br><small>needs ~${d.lead}d to renew</small>`:''}</td>
+        <td>${d.recur?(d.recur%12===0?(d.recur/12)+'y':d.recur+'m'):'—'}</td>
+        <td><small>${hist||'—'}${d.notes?'<br>📝 '+esc(d.notes):''}</small></td>
+      </tr>`;
+    });
+  }
+  const attRows=att.map(d=>{const dl=daysLeft(d.expiry);
+    return `<div class="attn"><b>${esc(d.name)}</b> (${esc(d.holder)}) — <span style="color:#c62828"><b>${dl<0?'expired '+Math.abs(dl)+' days ago':dl+' days left'}</b></span> · expiry ${fmt(d.expiry)}</div>`;}).join('');
+  $('reportView').innerHTML=`
+  <div class="rp-bar">
+    <button class="ghostb" id="rpClose">✕ Close</button>
+    <button id="rpPrint">🖨 Print / Save as PDF</button>
+  </div>
+  <h1>🛡️ DocSentry <span>— Document Report</span></h1>
+  <div class="sub">Generated ${istStamp()} · ${state.docs.length} documents · ${state.holders.length} holders</div>
+  <div class="cards">
+    <div class="cardx"><b class="r">${c.expired}</b>Expired</div>
+    <div class="cardx"><b class="r">${c.d30}</b>&lt;30 days</div>
+    <div class="cardx"><b class="o">${c.d60}</b>&lt;60 days</div>
+    <div class="cardx"><b class="y">${c.d90}</b>&lt;90 days</div>
+    <div class="cardx"><b class="g">${c.safe}</b>Safe</div>
+  </div>
+  ${att.length?`<h2>⚠️ Needs Attention (${att.length})</h2>${attRows}`:''}
+  <h2>All Documents</h2>
+  <div class="tblwrap"><table><tr><th>Document</th><th>Issued</th><th>Expiry</th><th>Status</th><th>Recurs</th><th>History / Notes</th></tr>${rows}</table></div>
+  <div class="foot">Built as a tool, used like a weapon</div>`;
+  $('reportView').classList.add('open');
+  document.getElementById('rpClose').onclick=()=>{$('reportView').classList.remove('open');document.body.classList.remove('printing');};
+  document.getElementById('rpPrint').onclick=()=>{
+    document.body.classList.add('printing');
+    setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},50);
+  };
+  close('mSet');
+};
+
+/* ---- auto-push engine ---- */
+let apTimer=null, apPushing=false, apDirty=false;
+/* sync dot: brown=idle, yellow=pending/syncing, green=synced, red=failed */
+const DOT={brown:'#8d6e63',yellow:'#e8b93c',green:'#2f9e44',red:'#e5484d'};
+function syncBadge(color,show){
+  const b=$('syncBadge'); if(!b)return;
+  const visible=(show!==false)&&!!state.gsUrl&&!!state.autoPush;
+  b.style.display=visible?'inline-block':'none';
+  if(color&&DOT[color]){b.style.background=DOT[color];
+    b.title={brown:'Sync idle',yellow:'Syncing…',green:'Synced',red:'Sync failed — will retry'}[color];}
+}
+function scheduleAutoPush(){
+  if(!state.gsUrl||!state.autoPush)return;
+  apDirty=true; syncBadge('yellow',true);
+  clearTimeout(apTimer);
+  apTimer=setTimeout(doAutoPush,2500);
+}
+function gsPayload(){return JSON.stringify({...state,pinHash:undefined});}
+async function pushToSheet(){
+  const r=await fetch(state.gsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:gsPayload()});
+  if(!r.ok)throw 0;
+}
+async function doAutoPush(){
+  if(apPushing||!state.gsUrl||!state.autoPush)return;
+  apPushing=true; apDirty=false; syncBadge('yellow',true);
+  try{
+    await pushToSheet();
+    state.gsLast=istStamp();
+    localStorage.setItem(LS,JSON.stringify(state)); // save without re-triggering scheduler
+    syncBadge('green',true);
+    if($('mSet').classList.contains('open'))gsStatus();
+    setTimeout(()=>{if(!apDirty)syncBadge('brown',true);},3000);
+  }catch(_){
+    syncBadge('red',true);
+    apDirty=true; // retry on next change
+  }
+  apPushing=false;
+  if(apDirty){clearTimeout(apTimer);apTimer=setTimeout(doAutoPush,8000);}
+}
+/* last-chance flush when leaving the page */
+window.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'&&apDirty&&state.gsUrl&&state.autoPush){
+    try{navigator.sendBeacon(state.gsUrl,new Blob([gsPayload()],{type:'text/plain'}));apDirty=false;}catch(_){}
+  }
+});
+$('swAutoPush').onclick=()=>{
+  state.autoPush=!state.autoPush;setSwitch('swAutoPush',state.autoPush);
+  localStorage.setItem(LS,JSON.stringify(state));
+  syncBadge('brown',state.autoPush); if(state.autoPush)scheduleAutoPush();
+};
+
+const GS_CODE=`function doPost(e){
+  var ss=SpreadsheetApp.getActiveSpreadsheet();
+  var sh=ss.getSheetByName('backup')||ss.insertSheet('backup');
+  sh.clearContents();
+  var data=e.postData.contents, chunk=45000, rows=[];
+  for(var i=0;i<data.length;i+=chunk)rows.push([data.substr(i,chunk)]);
+  sh.getRange(1,1,rows.length,1).setValues(rows);
+  sh.getRange(1,2).setValue(new Date());
+  return ContentService.createTextOutput(JSON.stringify({ok:true,chunks:rows.length}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(){
+  var ss=SpreadsheetApp.getActiveSpreadsheet();
+  var sh=ss.getSheetByName('backup');
+  if(!sh)return ContentService.createTextOutput('{}').setMimeType(ContentService.MimeType.JSON);
+  var vals=sh.getRange(1,1,sh.getLastRow(),1).getValues();
+  var out=vals.map(function(r){return r[0]}).join('');
+  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+}`;
+$('gsHelp').onclick=()=>{$('gsCode').value=GS_CODE;open('mGs');};
+$('gsCodeCopy').onclick=()=>navigator.clipboard.writeText(GS_CODE).then(()=>toast('Script copied'));
+$('gsUrl').addEventListener('change',()=>{state.gsUrl=$('gsUrl').value.trim();save();gsStatus();});
+function gsStatus(msg){
+  $('gsStatus').textContent=msg||(state.gsUrl
+    ?`Configured. Last sync: ${state.gsLast||'never'}. Attachments are not synced (device-only).`
+    :'Not configured. Attachments are not synced (device-only).');
+}
+$('gsPush').onclick=async()=>{
+  if(!state.gsUrl){toast('Paste your Web App URL first');return;}
+  gsStatus('Pushing…');
+  try{
+    await pushToSheet();
+    state.gsLast=istStamp(); localStorage.setItem(LS,JSON.stringify(state));
+    gsStatus(); toast('Pushed to Google Sheet ✅'); syncBadge('green',true);
+  }catch(_){gsStatus('Push failed — check URL, deployment access (Anyone), and internet.');toast('Push failed');}
+};
+$('gsPull').onclick=()=>{
+  if(!state.gsUrl){toast('Paste your Web App URL first');return;}
+  askConfirm('Pull from Sheet?','This will REPLACE all current documents with the Sheet backup.','⬇ Pull & Replace',async()=>{
+  gsStatus('Pulling…');
+  try{
+    const r=await fetch(state.gsUrl);
+    const s=JSON.parse(await r.text());
+    if(!s.docs||!Array.isArray(s.docs))throw 0;
+    const keepPin=state.pinHash, keepUrl=state.gsUrl;
+    state=s; state.pinHash=keepPin; state.gsUrl=keepUrl; state.gsLast=istStamp();
+    save(); render(); gsStatus(); toast(`Pulled ${s.docs.length} documents ⬇`);
+  }catch(_){gsStatus('Pull failed — is there a backup in the Sheet yet?');toast('Pull failed');}
+  });
+};
+
+
+
+$('q').oninput=render; $('fType').onchange=render;
+
+render();
+updateLockBtn();
+syncBadge('brown',true);
+if(state.pinHash)lockNow();
+notifyAttention();
+
+/* ---- PWA service worker ---- */
+if('serviceWorker'in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{/* file:// or unsupported — app still works */});
+  });
+}
+</script>
+</body>
+</html>
